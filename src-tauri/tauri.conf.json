@@ -30,13 +30,7 @@
     "security": {
       "csp": null
     },
-    "macOSPrivateApi": true,
-    "trayIcon": {
-      "id": "main",
-      "iconPath": "icons/tray-icon.png",
-      "iconAsTemplate": true,
-      "tooltip": "everyday-todo"
-    }
+    "macOSPrivateApi": true
   },
   "bundle": {
     "active": true,

@@ -65,6 +65,21 @@ pub struct GitStatus {
     pub is_configured: bool,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageInfo {
+    pub data_dir: String,
+    pub config_dir: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum SetupResult {
+    Cloned,
+    Initialized,
+    Configured,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { DailyFile, GitStatus } from "@/types";
+import type { DailyFile, GitStatus, StorageInfo, SetupResult } from "@/types";
 
 export const tauriApi = {
   loadTodos: (date: string): Promise<DailyFile> =>
@@ -25,11 +25,17 @@ export const tauriApi = {
     authMode: string;
     httpsToken?: string;
     httpsUsername?: string;
-  }): Promise<void> =>
+  }): Promise<SetupResult> =>
     invoke("configure_git_remote", {
       remoteUrl: params.remoteUrl,
       authMode: params.authMode,
       httpsToken: params.httpsToken ?? null,
       httpsUsername: params.httpsUsername ?? null,
     }),
+
+  pullFromRemote: (): Promise<string> =>
+    invoke("pull_from_remote"),
+
+  getStorageInfo: (): Promise<StorageInfo> =>
+    invoke("get_storage_info"),
 };

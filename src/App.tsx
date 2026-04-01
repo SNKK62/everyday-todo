@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Settings } from "lucide-react";
 import { useDate } from "@/hooks/useDate";
 import { useTodos } from "@/hooks/useTodos";
 import { useGitSync } from "@/hooks/useGitSync";
@@ -7,34 +8,38 @@ import { TodoList } from "@/components/TodoList";
 import { TodoForm } from "@/components/TodoForm";
 import { DateNavigation } from "@/components/DateNavigation";
 import { StatusBar } from "@/components/StatusBar";
-import { SetupModal } from "@/components/SetupModal";
+import { SettingsView } from "@/components/SettingsView";
 import type { GitStatus } from "@/types";
 
 export default function App() {
   const { currentDate, goToPrev, goToNext, goToToday, isToday } = useDate();
   const { status, lastCommit, errorMessage, sync, syncNow } = useGitSync();
   const [gitStatus, setGitStatus] = useState<GitStatus | null>(null);
-  const [showSetup, setShowSetup] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const { items, isLoading, addItem, toggleItem, editItem, deleteItem, reorderItems } =
     useTodos(currentDate, sync);
 
-  // Load git status on mount
   useEffect(() => {
-    tauriApi
-      .getGitStatus()
-      .then(setGitStatus)
-      .catch(console.error);
-  }, []);
-
-  const handleSetupSuccess = useCallback(() => {
     tauriApi.getGitStatus().then(setGitStatus).catch(console.error);
   }, []);
 
-  // Count for progress display
+  const handleSettingsBack = () => {
+    setShowSettings(false);
+    tauriApi.getGitStatus().then(setGitStatus).catch(console.error);
+  };
+
   const total = items.length;
   const completedCount = items.filter((i) => i.completed).length;
   const progress = total > 0 ? (completedCount / total) * 100 : 0;
+
+  if (showSettings) {
+    return (
+      <div className="h-screen flex flex-col bg-[#0f0f1a] text-white overflow-hidden select-none">
+        <SettingsView onBack={handleSettingsBack} />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -50,25 +55,39 @@ export default function App() {
           <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
             <span className="text-[10px] font-bold text-white leading-none">✓</span>
           </div>
-          <span className="text-sm font-semibold text-white/80 tracking-tight" data-tauri-drag-region>
+          <span
+            className="text-sm font-semibold text-white/80 tracking-tight"
+            data-tauri-drag-region
+          >
             everyday todo
           </span>
         </div>
 
-        {/* Progress pill */}
-        {total > 0 && (
-          <div className="flex items-center gap-2 bg-white/5 px-2.5 py-1 rounded-full">
-            <div className="w-20 h-1.5 bg-white/10 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500"
-                style={{ width: `${progress}%` }}
-              />
+        <div className="flex items-center gap-2">
+          {/* Progress pill */}
+          {total > 0 && (
+            <div className="flex items-center gap-2 bg-white/5 px-2.5 py-1 rounded-full">
+              <div className="w-16 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+              <span className="text-xs text-white/50">
+                {completedCount}/{total}
+              </span>
             </div>
-            <span className="text-xs text-white/50">
-              {completedCount}/{total}
-            </span>
-          </div>
-        )}
+          )}
+
+          {/* Settings button */}
+          <button
+            onClick={() => setShowSettings(true)}
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-white/30 hover:text-white/80 hover:bg-white/10 transition-all"
+            aria-label="Settings"
+          >
+            <Settings size={14} />
+          </button>
+        </div>
       </div>
 
       {/* Date navigation */}
@@ -115,17 +134,9 @@ export default function App() {
           errorMessage={errorMessage}
           isConfigured={gitStatus?.isConfigured ?? false}
           onSyncNow={syncNow}
-          onOpenSettings={() => setShowSetup(true)}
+          onOpenSettings={() => setShowSettings(true)}
         />
       </div>
-
-      {/* Setup modal */}
-      {showSetup && (
-        <SetupModal
-          onClose={() => setShowSetup(false)}
-          onSuccess={handleSetupSuccess}
-        />
-      )}
     </div>
   );
 }

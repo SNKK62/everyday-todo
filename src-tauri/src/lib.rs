@@ -1,7 +1,4 @@
-use std::{
-    path::PathBuf,
-    sync::Mutex,
-};
+use std::{path::PathBuf, sync::Mutex, time::Duration};
 
 use tauri::{
     menu::{Menu, MenuItem},
@@ -23,8 +20,8 @@ pub struct AppState {
     pub config: Mutex<AppConfig>,
 }
 
-/// Show/hide the main window. When from_tray=true, position near the tray icon.
-/// Otherwise position at top-right of screen (safe fallback when tray pos unknown).
+/// Show/hide the main window.
+/// `from_tray`: position near tray icon. Otherwise top-right (safe when tray pos unknown).
 fn toggle_window(app: &tauri::AppHandle, from_tray: bool) {
     if let Some(window) = app.get_webview_window("main") {
         if window.is_visible().unwrap_or(false) {
@@ -33,7 +30,6 @@ fn toggle_window(app: &tauri::AppHandle, from_tray: bool) {
             if from_tray {
                 let _ = window.move_window(Position::TrayCenter);
             } else {
-                // Shortcut or menu: position at top-right (safe, no tray pos needed)
                 let _ = window.move_window(Position::TopRight);
             }
             let _ = window.show();
@@ -49,7 +45,6 @@ pub fn run() {
         .plugin(tauri_plugin_positioner::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
-            // Resolve directories
             let app_data_dir = app
                 .path()
                 .app_data_dir()
@@ -63,10 +58,9 @@ pub fn run() {
             std::fs::create_dir_all(&data_dir)?;
             std::fs::create_dir_all(&config_dir)?;
 
-            // Load or create config
             let config = load_config(&config_dir).unwrap_or_default();
 
-            // Initialize git repo in data dir
+            // Initialize git repo in data dir (no-op if already exists)
             let _ = git::operations::ensure_repo(&data_dir);
 
             app.manage(AppState {
@@ -75,12 +69,11 @@ pub fn run() {
                 config: Mutex::new(config),
             });
 
-            // Build tray menu
+            // Tray menu
             let show_item = MenuItem::with_id(app, "show", "Open", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
 
-            // Build tray icon
             let app_handle = app.handle().clone();
             let _tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
@@ -104,18 +97,36 @@ pub fn run() {
                 })
                 .build(app)?;
 
-            // Register global shortcut Cmd+Ctrl+T (fire only on key press, not release)
-            use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
-            let shortcut = Shortcut::new(
-                Some(Modifiers::SUPER | Modifiers::CONTROL),
-                Code::KeyT,
-            );
+            // Global shortcut Cmd+Ctrl+T — only on key press
+            use tauri_plugin_global_shortcut::{
+                Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
+            };
+            let shortcut =
+                Shortcut::new(Some(Modifiers::SUPER | Modifiers::CONTROL), Code::KeyT);
             let app_handle2 = app.handle().clone();
-            app.global_shortcut().on_shortcut(shortcut, move |_app, _shortcut, event| {
-                if event.state() == ShortcutState::Pressed {
-                    toggle_window(&app_handle2, false);
+            app.global_shortcut()
+                .on_shortcut(shortcut, move |_app, _shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        toggle_window(&app_handle2, false);
+                    }
+                })?;
+
+            // Periodic fetch/pull every 5 minutes
+            let app_handle_bg = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                // Wait 30s before first attempt (let the app fully start)
+                tokio::time::sleep(Duration::from_secs(30)).await;
+                let mut interval = tokio::time::interval(Duration::from_secs(300));
+                loop {
+                    interval.tick().await;
+                    let state = app_handle_bg.state::<AppState>();
+                    let data_dir = state.data_dir.lock().unwrap().clone();
+                    let config = state.config.lock().unwrap().clone();
+                    if config.remote_url.is_some() {
+                        let _ = git::operations::fetch_and_pull(&data_dir, &config);
+                    }
                 }
-            })?;
+            });
 
             Ok(())
         })
@@ -127,6 +138,8 @@ pub fn run() {
             commands::git::git_commit_and_push,
             commands::git::get_git_status,
             commands::git::configure_git_remote,
+            commands::git::pull_from_remote,
+            commands::git::get_storage_info,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

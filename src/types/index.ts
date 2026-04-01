@@ -23,3 +23,10 @@ export interface GitStatus {
 }
 
 export type AuthMode = "ssh-agent" | "https-token";
+
+export interface StorageInfo {
+  dataDir: string;
+  configDir: string;
+}
+
+export type SetupResult = "cloned" | "initialized" | "configured";

@@ -23,7 +23,6 @@ chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1", features = ["v4"] }
 thiserror = "2"
 git2 = { version = "0.19", default-features = false, features = ["ssh", "https", "ssh_key_from_memory"] }
-tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
-
-[dev-dependencies]
 tempfile = "3"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time"] }
+
