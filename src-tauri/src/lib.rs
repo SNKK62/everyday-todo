@@ -104,15 +104,17 @@ pub fn run() {
                 })
                 .build(app)?;
 
-            // Register global shortcut Cmd+Ctrl+T
-            use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut};
+            // Register global shortcut Cmd+Ctrl+T (fire only on key press, not release)
+            use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
             let shortcut = Shortcut::new(
                 Some(Modifiers::SUPER | Modifiers::CONTROL),
                 Code::KeyT,
             );
             let app_handle2 = app.handle().clone();
-            app.global_shortcut().on_shortcut(shortcut, move |_app, _shortcut, _event| {
-                toggle_window(&app_handle2, false);
+            app.global_shortcut().on_shortcut(shortcut, move |_app, _shortcut, event| {
+                if event.state() == ShortcutState::Pressed {
+                    toggle_window(&app_handle2, false);
+                }
             })?;
 
             Ok(())
