@@ -23,12 +23,19 @@ pub struct AppState {
     pub config: Mutex<AppConfig>,
 }
 
-fn toggle_window(app: &tauri::AppHandle) {
+/// Show/hide the main window. When from_tray=true, position near the tray icon.
+/// Otherwise position at top-right of screen (safe fallback when tray pos unknown).
+fn toggle_window(app: &tauri::AppHandle, from_tray: bool) {
     if let Some(window) = app.get_webview_window("main") {
         if window.is_visible().unwrap_or(false) {
             let _ = window.hide();
         } else {
-            let _ = window.move_window(Position::TrayCenter);
+            if from_tray {
+                let _ = window.move_window(Position::TrayCenter);
+            } else {
+                // Shortcut or menu: position at top-right (safe, no tray pos needed)
+                let _ = window.move_window(Position::TopRight);
+            }
             let _ = window.show();
             let _ = window.set_focus();
         }
@@ -81,7 +88,7 @@ pub fn run() {
                 .tooltip("everyday-todo")
                 .menu(&menu)
                 .on_menu_event(move |app, event| match event.id.as_ref() {
-                    "show" => toggle_window(app),
+                    "show" => toggle_window(app, false),
                     "quit" => app.exit(0),
                     _ => {}
                 })
@@ -92,20 +99,20 @@ pub fn run() {
                         ..
                     } = event
                     {
-                        toggle_window(&app_handle);
+                        toggle_window(&app_handle, true);
                     }
                 })
                 .build(app)?;
 
-            // Register global shortcut Cmd+Shift+T
+            // Register global shortcut Cmd+Ctrl+T
             use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut};
             let shortcut = Shortcut::new(
-                Some(Modifiers::SUPER | Modifiers::SHIFT),
+                Some(Modifiers::SUPER | Modifiers::CONTROL),
                 Code::KeyT,
             );
             let app_handle2 = app.handle().clone();
             app.global_shortcut().on_shortcut(shortcut, move |_app, _shortcut, _event| {
-                toggle_window(&app_handle2);
+                toggle_window(&app_handle2, false);
             })?;
 
             // Hide window when it loses focus

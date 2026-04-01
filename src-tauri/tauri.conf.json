@@ -30,6 +30,7 @@
     "security": {
       "csp": null
     },
+    "macOSPrivateApi": true,
     "trayIcon": {
       "id": "main",
       "iconPath": "icons/tray-icon.png",
