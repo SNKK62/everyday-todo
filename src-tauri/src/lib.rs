@@ -6,7 +6,7 @@ use std::{
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Manager, WindowEvent,
+    Manager,
 };
 use tauri_plugin_positioner::{Position, WindowExt};
 
@@ -114,16 +114,6 @@ pub fn run() {
             app.global_shortcut().on_shortcut(shortcut, move |_app, _shortcut, _event| {
                 toggle_window(&app_handle2, false);
             })?;
-
-            // Hide window when it loses focus
-            if let Some(window) = app.get_webview_window("main") {
-                let window_clone = window.clone();
-                window.on_window_event(move |event| {
-                    if let WindowEvent::Focused(false) = event {
-                        let _ = window_clone.hide();
-                    }
-                });
-            }
 
             Ok(())
         })
