@@ -23,7 +23,7 @@ describe("TodoList", () => {
         onDelete={vi.fn()}
       />
     );
-    expect(screen.getByText("タスクはありません")).toBeTruthy();
+    expect(screen.getByText("No tasks yet")).toBeTruthy();
   });
 
   it("renders all todo items", () => {
@@ -64,7 +64,7 @@ describe("TodoList", () => {
       />
     );
 
-    expect(screen.getByText("完了済み (1)")).toBeTruthy();
+    expect(screen.getByText("Completed (1)")).toBeTruthy();
     expect(screen.getByText("Pending task")).toBeTruthy();
     expect(screen.getByText("Done task")).toBeTruthy();
   });

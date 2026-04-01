@@ -24,13 +24,13 @@ export function StatusBar({
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-1.5 text-amber-400/80">
           <CloudOff size={13} />
-          <span className="text-xs">Git未設定</span>
+          <span className="text-xs">Git not configured</span>
         </div>
         <button
           onClick={onOpenSettings}
           className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
         >
-          設定する →
+          Set up →
         </button>
       </div>
     );
@@ -44,10 +44,10 @@ export function StatusBar({
   };
 
   const labels: Record<SyncStatus, string> = {
-    idle: lastCommit ? `最終sync: ${lastCommit}` : "同期待機中",
-    syncing: "同期中...",
-    success: "同期完了",
-    error: errorMessage ?? "エラー",
+    idle: lastCommit ? `Last sync: ${lastCommit}` : "Waiting to sync",
+    syncing: "Syncing...",
+    success: "Synced",
+    error: errorMessage ?? "Sync error",
   };
 
   const colors: Record<SyncStatus, string> = {
@@ -75,10 +75,10 @@ export function StatusBar({
             ? "text-white/20 cursor-not-allowed"
             : "text-white/40 hover:text-white/80"
         )}
-        title="今すぐ同期"
+        title="Sync now"
       >
         <RefreshCw size={12} />
-        <span>同期</span>
+        <span>Sync</span>
       </button>
     </div>
   );

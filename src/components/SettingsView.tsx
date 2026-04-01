@@ -58,9 +58,9 @@ export function SettingsView({ onBack }: SettingsViewProps) {
         httpsUsername: authMode === "https-token" ? httpsUsername : undefined,
       });
       const messages: Record<SetupResult, string> = {
-        cloned: "リポジトリをクローンしました",
-        initialized: "ローカルリポジトリを初期化しリモートを設定しました",
-        configured: "リモートURLを更新しました",
+        cloned: "Repository cloned successfully",
+        initialized: "Local repo initialized and remote configured",
+        configured: "Remote URL updated",
       };
       setConnectResult({ ok: true, message: messages[result] });
       const updated = await tauriApi.getGitStatus();
@@ -78,15 +78,15 @@ export function SettingsView({ onBack }: SettingsViewProps) {
     try {
       const result = await tauriApi.pullFromRemote();
       const labels: Record<string, string> = {
-        "up-to-date": "最新の状態です",
-        updated: "リモートから更新しました",
-        ahead: "ローカルが先行しています（次回保存時にpushされます）",
-        "no-repo": "ローカルリポジトリがありません",
-        "no-remote": "リモートが設定されていません",
+        "up-to-date": "Already up to date",
+        updated: "Pulled latest changes from remote",
+        ahead: "Local is ahead of remote (will push on next save)",
+        "no-repo": "No local repository found",
+        "no-remote": "No remote configured",
       };
       setPullResult(labels[result] ?? result);
     } catch (err) {
-      setPullResult(`エラー: ${String(err)}`);
+      setPullResult(`Error: ${String(err)}`);
     } finally {
       setIsPulling(false);
     }
@@ -106,7 +106,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
           <ArrowLeft size={16} />
         </button>
         <span className="text-sm font-semibold text-white/80" data-tauri-drag-region>
-          設定
+          Settings
         </span>
       </div>
 
@@ -114,18 +114,18 @@ export function SettingsView({ onBack }: SettingsViewProps) {
         {/* Storage paths */}
         <section>
           <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">
-            保存場所
+            Storage
           </h3>
           <div className="bg-white/5 rounded-xl border border-white/10 divide-y divide-white/5">
             <PathRow
               icon={<Folder size={13} />}
-              label="データ"
-              value={storageInfo?.dataDir ?? "読み込み中..."}
+              label="Data"
+              value={storageInfo?.dataDir ?? "Loading..."}
             />
             <PathRow
               icon={<Key size={13} />}
-              label="設定"
-              value={storageInfo?.configDir ?? "読み込み中..."}
+              label="Config"
+              value={storageInfo?.configDir ?? "Loading..."}
             />
           </div>
         </section>
@@ -134,25 +134,30 @@ export function SettingsView({ onBack }: SettingsViewProps) {
         {gitStatus && (
           <section>
             <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">
-              同期状態
+              Sync Status
             </h3>
             <div className="bg-white/5 rounded-xl border border-white/10 px-3 py-2.5 flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-white/50">接続済みリポジトリ</span>
-                <span className="text-xs text-white/80 truncate max-w-[200px]" title={gitStatus.remoteUrl ?? ""}>
-                  {gitStatus.remoteUrl ?? "未設定"}
+                <span className="text-xs text-white/50">Remote</span>
+                <span
+                  className="text-xs text-white/80 truncate max-w-[200px]"
+                  title={gitStatus.remoteUrl ?? ""}
+                >
+                  {gitStatus.remoteUrl ?? "Not configured"}
                 </span>
               </div>
               {gitStatus.lastCommit && (
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-white/50">最終コミット</span>
-                  <span className="text-xs text-white/60 font-mono">{gitStatus.lastCommit}</span>
+                  <span className="text-xs text-white/50">Last commit</span>
+                  <span className="text-xs text-white/60 font-mono">
+                    {gitStatus.lastCommit}
+                  </span>
                 </div>
               )}
               {gitStatus.isConfigured && (
                 <div className="flex items-center justify-between mt-1 pt-2 border-t border-white/5">
-                  <span className="text-xs text-white/50">
-                    {pullResult ?? "定期的に自動syncされます（5分毎）"}
+                  <span className="text-xs text-white/40">
+                    {pullResult ?? "Auto-syncs every 5 minutes"}
                   </span>
                   <button
                     onClick={handlePull}
@@ -169,7 +174,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                     ) : (
                       <RefreshCw size={11} />
                     )}
-                    今すぐ取得
+                    Pull now
                   </button>
                 </div>
               )}
@@ -180,12 +185,12 @@ export function SettingsView({ onBack }: SettingsViewProps) {
         {/* Git remote config form */}
         <section>
           <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">
-            Gitリポジトリ設定
+            Git Repository
           </h3>
           <form onSubmit={handleConnect} className="flex flex-col gap-3">
             {/* Remote URL */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-white/60">リモートURL</label>
+              <label className="text-xs text-white/60">Remote URL</label>
               <input
                 type="text"
                 value={remoteUrl}
@@ -198,14 +203,14 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                 )}
               />
               <p className="text-xs text-white/30">
-                空のprivateリポジトリを作成してURLを入力してください。
-                接続確認後、自動でcloneまたは初期化されます。
+                Create an empty private repo and paste its URL. The app will
+                clone it or initialize a local repo and connect it.
               </p>
             </div>
 
             {/* Auth mode */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-white/60">認証方法</label>
+              <label className="text-xs text-white/60">Authentication</label>
               <div className="grid grid-cols-2 gap-2">
                 <AuthModeButton
                   selected={authMode === "ssh-agent"}
@@ -226,7 +231,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
             {authMode === "https-token" && (
               <div className="flex flex-col gap-2 pl-1">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs text-white/50">ユーザー名</label>
+                  <label className="text-xs text-white/50">Username</label>
                   <input
                     type="text"
                     value={httpsUsername}
@@ -239,7 +244,9 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs text-white/50">Personal Access Token</label>
+                  <label className="text-xs text-white/50">
+                    Personal Access Token
+                  </label>
                   <input
                     type="password"
                     value={httpsToken}
@@ -285,7 +292,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
               )}
             >
               {isConnecting && <Loader2 size={14} className="animate-spin" />}
-              {isConnecting ? "接続・確認中..." : "接続して確認"}
+              {isConnecting ? "Connecting..." : "Connect & Verify"}
             </button>
           </form>
         </section>

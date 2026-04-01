@@ -40,7 +40,7 @@ export function DateNavigation({
         <span className="text-sm font-medium">{formatDate(date)}</span>
         {isToday && (
           <span className="text-xs bg-indigo-500/30 text-indigo-300 px-1.5 py-0.5 rounded-md">
-            今日
+            Today
           </span>
         )}
       </button>

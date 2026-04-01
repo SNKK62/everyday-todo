@@ -58,8 +58,8 @@ export function TodoList({
     return (
       <div className="flex flex-col items-center justify-center py-12 text-white/30">
         <CheckCircle size={40} strokeWidth={1.5} className="mb-3" />
-        <p className="text-sm">タスクはありません</p>
-        <p className="text-xs mt-1">上のフォームからタスクを追加してください</p>
+        <p className="text-sm">No tasks yet</p>
+        <p className="text-xs mt-1">Add a task using the input above</p>
       </div>
     );
   }
@@ -98,7 +98,7 @@ export function TodoList({
               <div className="flex items-center gap-2 mb-1.5">
                 <div className="h-px flex-1 bg-white/10" />
                 <span className="text-xs text-white/30">
-                  完了済み ({completed.length})
+                  Completed ({completed.length})
                 </span>
                 <div className="h-px flex-1 bg-white/10" />
               </div>
